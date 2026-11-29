@@ -680,6 +680,10 @@ function syncReplayControls(){
  $("replay").setAttribute("aria-pressed",String(!!replayData||replayPicking));
  $("replayCancelPick").hidden=!replayPicking;
  for(const id of ["replayPlay","step","replaySpeed","live"])$(id).hidden=!replayData;
+ const csv=$("benchmarkExport"),scope=replayData?(goldArchive()?"revealed":"full"):"default";
+ const label=scope==="revealed"?"Export replay CSV":scope==="full"?"Export full CSV":"Download CSV";
+ if(csv.textContent!==label)csv.textContent=label;
+ csv.title=scope==="revealed"?"Download only Gold candles revealed in replay":"Download the entire selected historical series";
 }
 function setReplayPicking(on){
  replayPicking=on;document.body.classList.toggle("replay-pick",on);syncReplayControls();
