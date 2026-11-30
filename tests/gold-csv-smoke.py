@@ -27,6 +27,7 @@ with sync_playwright() as w:
         feeds.append(f)
         t=now//step*step
         r.fulfill(json={"symbol":"XAUUSD","interval":f,"bars":[dict(openTime=iso(t-i*step),open=3490,high=3510,low=3480,close=3500,tickVolume=12,isOpen=i==0) for i in range(3)]},headers={"access-control-allow-origin":"*"})
+    p.route_web_socket("wss://biquote.io/hubs/tick",lambda ws:None)
     p.route("https://biquote.io/api/XAUUSD",quote)
     p.route("https://biquote.io/api/XAUUSD/ohlc?*",bars)
     required_release=os.getenv("LEDGER_EXPECT_RELEASE")

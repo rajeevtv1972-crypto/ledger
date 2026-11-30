@@ -22,6 +22,7 @@ with sync_playwright() as w:
     def quote(r):
         q[0]+=1;i=q[0]
         r.fulfill(json=dict(symbol="XAUUSD",mid=3510+i,timestamp=iso(now+(i-1)*10),stale=False,marketState="open"),headers=headers)
+    p.route_web_socket("wss://biquote.io/hubs/tick",lambda ws:None)
     p.route("https://biquote.io/api/XAUUSD/ohlc?*",candles)
     p.route("https://biquote.io/api/XAUUSD",quote)
     p.goto(base+("/chart" if prod else "/chart.html")+"?symbol=XAUUSD&period=feed&interval=15",wait_until="domcontentloaded")

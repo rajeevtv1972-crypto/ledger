@@ -20,10 +20,11 @@ def new_page(browser, *, hold_module=False):
     held = {"bars":[], "quote":[], "module":[]}
     errors = []
     page.on("pageerror",lambda error: errors.append(str(error)))
+    page.route_web_socket("wss://biquote.io/hubs/tick",lambda ws:None)
     page.route("https://biquote.io/api/XAUUSD/ohlc?*",lambda r:held["bars"].append(r))
     page.route("https://biquote.io/api/XAUUSD",lambda r:held["quote"].append(r))
     if hold_module:
-        page.route("**/assets/gold-feed.js?v=2",lambda r:held["module"].append(r))
+        page.route("**/assets/gold-feed.js?v=3",lambda r:held["module"].append(r))
     page.goto(URL,wait_until="domcontentloaded")
     return page,held,errors
 

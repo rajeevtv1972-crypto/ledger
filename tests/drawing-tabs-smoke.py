@@ -32,6 +32,7 @@ def persisted(p,key,expected,version=2):
 
 def context(browser):
  c=browser.new_context(viewport={"width":1280,"height":820},ignore_https_errors=True)
+ c.route_web_socket("wss://biquote.io/hubs/tick",lambda ws:None)
  c.route("https://biquote.io/api/XAUUSD",lambda r:r.fulfill(json={"symbol":"XAUUSD","mid":3500,"timestamp":iso(now),"marketState":"open","stale":False},headers={"access-control-allow-origin":"*"}))
  c.route("https://biquote.io/api/XAUUSD/ohlc?*",gold)
  c.route("**/api/candles?*",crypto)

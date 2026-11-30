@@ -33,6 +33,7 @@ with sync_playwright() as w:
                   dict(openTime=iso(t-900),open=4001,high=4010,low=3999,close=4005),
                   dict(openTime=iso(t),open=4005,high=4020,low=3999 if fills and stage[0]>=1 else 4003,close=4010,isOpen=stage[0]<2)]
             r.fulfill(json=dict(symbol="XAUUSD",interval="15m",bars=rows),headers={"access-control-allow-origin":"*"})
+        p.route_web_socket("wss://biquote.io/hubs/tick",lambda ws:None)
         p.route("https://biquote.io/api/XAUUSD",quote)
         p.route("https://biquote.io/api/XAUUSD/ohlc?*",bars)
         p.goto(base+("/chart" if prod else "/chart.html")+"?symbol=XAUUSD&period=feed&interval=15",wait_until="domcontentloaded")

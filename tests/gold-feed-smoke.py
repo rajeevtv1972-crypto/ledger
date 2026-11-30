@@ -1,5 +1,6 @@
 """Broker-feed chart integration: production endpoint or deterministic fixture, offline fallback, and native modes."""
 import os
+import re
 import time
 from urllib.parse import urlparse,parse_qs
 from datetime import datetime,timezone
@@ -26,16 +27,17 @@ with sync_playwright() as w:
             f=parse_qs(urlparse(r.request.url).query)["interval"][0];step=steps[f]
             t=now//step*step
             r.fulfill(json={"symbol":"XAUUSD","interval":f,"bars":[dict(openTime=iso(t-i*step),open=3490,high=3510,low=3480,close=3500,tickVolume=12,isOpen=i==0) for i in range(70)]},headers={"access-control-allow-origin":"*"})
+        p.route_web_socket("wss://biquote.io/hubs/tick",lambda ws:None)
         p.route("https://biquote.io/api/XAUUSD",quote)
         p.route("https://biquote.io/api/XAUUSD/ohlc?*",bars)
     p.goto(base+("/chart" if prod else "/chart.html")+"?symbol=XAUUSD&period=feed&interval=15",wait_until="domcontentloaded")
-    expect(p.locator('script[src*="chart-terminal.js?v=37"]')).to_have_count(1)
+    expect(p.locator('script[src*="chart-terminal.js?v=38"]')).to_have_count(1)
     expect(p.locator("#historyInfo")).to_contain_text("provider bars",timeout=22000)
     expect(p.locator("#benchmarkCredit")).to_have_text("biquote ↗")
     expect(p.locator("#tradeInfo")).to_contain_text("IST")
     expect(p.locator("#benchmarkExport")).to_be_hidden()
     expect(p.locator("#csvExport")).to_be_hidden()
-    expect(p.locator("#streamState")).to_have_text("Updating · Gold OHLC")
+    expect(p.locator("#streamState")).to_have_text("Updating · Gold OHLC" if not prod else re.compile("Updating · Gold OHLC|Live · Gold stream"))
     assert p.locator("#chart canvas").count()>0
     if not prod:
         expect(p.locator("#quote")).to_have_text("$3,501.00")
