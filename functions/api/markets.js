@@ -65,14 +65,16 @@ export async function onRequestGet() {
       return json({ error: "CoinLore returned no matching market prices." }, 502);
     }
 
-    const updatedAt = Number(payload.info?.time) > 0
-      ? Number(payload.info.time) * 1000
-      : Date.now();
+    const sourceTime = Number(payload.info?.time) * 1000;
+    const fetchedAt = Date.now();
+    const updatedAt = Number.isFinite(sourceTime) && sourceTime > 0 && sourceTime <= fetchedAt + 60_000
+      ? sourceTime
+      : null;
 
     return json({
       source: "CoinLore",
       updatedAt,
-      fetchedAt: Date.now(),
+      fetchedAt,
       data
     });
   } catch (error) {

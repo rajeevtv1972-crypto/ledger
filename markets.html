@@ -93,6 +93,8 @@ const coinData = new Map();
 const watchSymbols = Object.keys(COINS);
 let refreshInFlight=false;
 let lastSnapshotAt=null;
+const SNAPSHOT_STALE_MS=5*60*1000;
+const snapshotTime=new Intl.DateTimeFormat("en-IN",{timeZone:"Asia/Kolkata",year:"numeric",month:"short",day:"numeric",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"});
 let lastRequestAt=0;
 const $=id=>document.getElementById(id);
 
@@ -175,13 +177,19 @@ async function loadMarketData(showStatus=true){
       if(row&&Object.hasOwn(COINS,row.symbol)&&Number.isFinite(Number(row.lastPrice))&&Number(row.lastPrice)>0)next.set(row.symbol,row);
     });
     if(!next.size)throw new Error("No supported assets were returned");
+    const timestamp=Number(payload.updatedAt),now=Date.now();
+    const snapshotAt=Number.isFinite(timestamp)&&timestamp>0&&timestamp<=now+60_000?timestamp:null;
+    if(lastSnapshotAt!==null&&(snapshotAt===null||snapshotAt<lastSnapshotAt))throw new Error("No newer verified snapshot returned");
     coinData.clear();
     next.forEach((row,symbol)=>coinData.set(symbol,row));
     renderMarkets();
-    lastSnapshotAt=Number(payload.updatedAt)||Date.now();
-    $("marketDataStatus").textContent="Source: CoinLore • "+coinData.size+" assets • auto-refresh every 30 seconds";
-    $("marketUpdatedAt").textContent="Snapshot: "+new Date(lastSnapshotAt).toLocaleTimeString("en-IN",{timeZone:"Asia/Kolkata",hourCycle:"h23"})+" IST";
-    setConnection("CoinLore market data connected",true);
+    lastSnapshotAt=snapshotAt;
+    $("marketUpdatedAt").textContent=snapshotAt===null?"Snapshot time unavailable":"Snapshot: "+snapshotTime.format(snapshotAt)+" IST";
+    const stale=snapshotAt===null||now-snapshotAt>=SNAPSHOT_STALE_MS;
+    $("marketDataStatus").textContent=stale
+      ? snapshotAt===null?"CoinLore did not provide a valid timestamp. Prices may be outdated.":"CoinLore snapshot is outdated. Showing the latest available prices."
+      : "Source: CoinLore • "+coinData.size+" assets • auto-refresh every 30 seconds";
+    setConnection(stale?"Using last available prices":"CoinLore market data connected",!stale);
   }catch(error){
     console.error("Ledger market refresh failed:",error);
     if(coinData.size){

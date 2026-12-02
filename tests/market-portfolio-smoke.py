@@ -34,6 +34,25 @@ with sync_playwright() as p:
  p2.route("**/api/markets?*",lambda r:r.fulfill(json=market))
  p2.goto(base+"/markets.html")
  expect(p2.locator("tr[data-symbol='BTCUSDT']")).to_be_visible()
+ expect(p2.locator("#marketUpdatedAt")).to_contain_text("IST")
+ old={**market,"updatedAt":(time.time()-2*86400)*1000}
+ old["data"]=[{**market["data"][0],"lastPrice":99}]
+ p2.unroute("**/api/markets?*")
+ p2.route("**/api/markets?*",lambda r:r.fulfill(json=old))
+ p2.reload()
+ expect(p2.locator("#marketDataStatus")).to_contain_text("snapshot is outdated")
+ expect(p2.locator("#marketUpdatedAt")).to_contain_text("IST")
+ expect(p2.locator("tr[data-symbol='BTCUSDT']")).to_contain_text("$99")
+ old["updatedAt"]=None
+ p2.locator("#refreshMarkets").click()
+ expect(p2.locator("#marketDataStatus")).to_contain_text("last successful snapshot")
+ p2.reload()
+ expect(p2.locator("#marketUpdatedAt")).to_have_text("Snapshot time unavailable")
+ expect(p2.locator("#marketDataStatus")).to_contain_text("Prices may be outdated")
+ p2.unroute("**/api/markets?*")
+ p2.route("**/api/markets?*",lambda r:r.fulfill(json=market))
+ p2.locator("#refreshMarkets").click()
+ expect(p2.locator("#marketDataStatus")).to_contain_text("auto-refresh every 30 seconds")
  market["data"]=[{"symbol":"INVALID","lastPrice":100}]
  p2.locator("#refreshMarkets").click()
  expect(p2.locator("#marketDataStatus")).to_contain_text("last successful snapshot")
