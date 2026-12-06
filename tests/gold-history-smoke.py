@@ -29,10 +29,12 @@ with sync_playwright() as w:
     p.on("request",lambda r:requests.append(r.url))
     for attempt in range(20 if prod else 1):
         p.goto(base+"/chart.html?symbol=XAUUSD&period=1m&check="+str(int(time.time())),wait_until="domcontentloaded",timeout=15000)
-        if p.locator('script[src*="chart-terminal.js?v=40"]').count():break
+        if p.locator('script[src*="chart-terminal.js?v=41"]').count():break
         time.sleep(3)
     else:raise RuntimeError("Expected Ledger release did not appear")
     expect(p.locator("#historyInfo")).to_contain_text("20,000 bars")
+    expect(p.locator("#historyInfo")).to_contain_text("Gold archive")
+    expect(p.locator("#historyInfo")).not_to_contain_text("CSV history")
     assert not any("gold-index" in url or "multitf.zip" in url for url in requests)
     p.locator("#goldMonthOpen").tap()
     p.locator("#goldHistoryYear").select_option("2021")
@@ -48,6 +50,7 @@ with sync_playwright() as w:
     p.locator("#replay").tap()
     p.locator("#replayBegin").tap()
     expect(p.locator("#streamState")).to_have_text("Replay · not live")
+    expect(p.locator("#historyInfo")).to_contain_text("Replay")
     with p.expect_download() as f:p.locator("#benchmarkExport").tap()
     assert f.value.suggested_filename=="XAUUSD-1m-2021-01-replay-Sepaul-Research.csv"
     p.locator("#live").tap()
@@ -72,6 +75,8 @@ with sync_playwright() as w:
     p.locator("#goldMonthOpen").tap()
     p.locator("#goldRecent").tap()
     expect(p.locator("#historyInfo")).to_contain_text("20,000 bars")
+    expect(p.locator("#historyInfo")).to_contain_text("Gold archive")
+    expect(p.locator("#historyInfo")).not_to_contain_text("CSV history")
     assert "month=" not in p.url
     assert p.locator("iframe").count()==0
     assert not errors,errors
