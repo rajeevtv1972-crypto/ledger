@@ -695,7 +695,7 @@ function setReplayPicking(on){
 }
 $("replayCancelPick").onclick=()=>{setReplayPicking(false);notify("Replay selection cancelled")};
 $("replayPick").onclick=()=>{$("replayDialog").close();setTool("cursor");setReplayPicking(true)};
-$("replay").onclick=()=>{if(replayPicking){$("replayCancelPick").click();return}if(replayData){$("live").click();return}if(data.length<3){notify("Load at least three bars to start replay");return}const iso=i=>istStamp(data[i].time),input=$("replayStart");input.min=iso(0);input.max=iso(data.length-2);input.value=iso(Math.max(0,data.length-100));$("replayError").textContent="";showDialog("replayDialog")};
+$("replay").onclick=()=>{if(replayPicking){$("replayCancelPick").click();return}if(replayData){$("live").click();return}if(busy||historyBusy){notify("Wait for history to finish loading.");return}if(data.length<3){notify("Load at least three bars to start replay");return}const iso=i=>istStamp(data[i].time),input=$("replayStart");input.min=iso(0);input.max=iso(data.length-2);input.value=iso(Math.max(0,data.length-100));$("replayError").textContent="";showDialog("replayDialog")};
 function startReplayAt(t){
  const i=lowerBound(data,t);if(busy||historyBusy||!Number.isFinite(t)||t<data[0]?.time||i>=data.length-1){
   const msg=busy||historyBusy?"Wait for history to finish loading.":"Choose a time before the last loaded bar and within loaded history.";
