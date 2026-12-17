@@ -35,7 +35,7 @@ test("WTI fallback retains recent published observations when FRED is unavailabl
   });
   const result=await loadBenchmarkSeries("USOIL","day",new AbortController().signal,{refresh:true});
   assert.equal(result.snapshot,true);
-  assert.ok(result.latestTime>=at("2026-12-08"));
-  assert.ok(result.points.some(([date,price])=>date===at("2026-12-08")&&price===84.21));
+  assert.ok(result.latestTime>=at("2026-12-15"));
+  assert.ok(result.points.some(([date,price])=>date===at("2026-12-15")&&price===77.73));
   assert.equal(result.points.some(([date])=>date===at("2026-12-06")),false);
 });
