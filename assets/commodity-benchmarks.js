@@ -61,15 +61,40 @@ export async function loadBenchmarkSeries(symbol,frame,signal,{refresh=false}={}
   let checkedAt=null, points, source="World Bank Pink Sheet", url=pinkUrl, snapshot=false;
   if(daily){
     source="U.S. EIA via FRED";url="https://fred.stlouisfed.org/series/"+info.daily;
-    try{
+    const api=async()=>{
       const result=await getJson("/api/commodity-history?symbol="+symbol,AbortSignal.any([signal,AbortSignal.timeout(13000)]),refresh);
-      if(!Array.isArray(result.points)||result.points.length<1000)throw Error("Unexpected daily history");
-      points=result.points;checkedAt=result.checkedAt||null;
-    }catch(e){
-      if(signal.aborted)throw e;
-      const d=await getJson("/assets/data/eia-"+symbol+".json",signal);
-      points=d.values.flatMap((value,i)=>Number.isFinite(value)?[[d.first+i*86400,value]]:[]);
-      snapshot=true;
+      if(!Array.isArray(result.points)||result.points.length<1000||!Array.isArray(result.points.at(-1))||!result.points.at(-1).every(Number.isFinite))throw Error("Unexpected daily history");
+      return result;
+    };
+    const saved=async()=>{
+      const suffix=symbol==="USOIL"?"?v=2":"";
+      const d=await getJson("/assets/data/eia-"+symbol+".json"+suffix,AbortSignal.any([signal,AbortSignal.timeout(13000)]),refresh);
+      if(!Number.isFinite(d.first)||!Array.isArray(d.values))throw Error("Unexpected saved daily history");
+      const p=d.values.flatMap((value,i)=>Number.isFinite(value)?[[d.first+i*86400,value]]:[]);
+      if(p.length<1000)throw Error("Incomplete saved daily history");
+      return p;
+    };
+    if(symbol==="USOIL"){
+      // A successful cached response may end before the bundled observations.
+      const [online,local]=await Promise.allSettled([api(),saved()]);
+      if(signal.aborted)throw signal.reason;
+      const upstream=online.status==="fulfilled"?online.value:null;
+      const backup=local.status==="fulfilled"?local.value:null;
+      if(backup&&(!upstream||backup.at(-1)[0]>upstream.points.at(-1)[0])){
+        points=backup;snapshot=true;
+      }else if(upstream){
+        points=upstream.points;checkedAt=upstream.checkedAt||null;
+      }else{
+        throw online.reason||local.reason;
+      }
+    }else{
+      try{
+        const result=await api();
+        points=result.points;checkedAt=result.checkedAt||null;
+      }catch(e){
+        if(signal.aborted)throw e;
+        points=await saved();snapshot=true;
+      }
     }
   }else{
     let d=pink;

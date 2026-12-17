@@ -14,7 +14,7 @@ const validGoldMonth=m=>typeof m==="string"&&/^\d{4}-(0[1-9]|1[0-2])$/.test(m)&&
 const initialGoldMonth=new URLSearchParams(location.search).get("month");
 let goldMonth=validGoldMonth(initialGoldMonth)?initialGoldMonth:null;
 let benchmarkFrame=new URLSearchParams(location.search).get("period"), benchmarkInfo=null, benchmarkModule;
-const getBenchmarks=()=>benchmarkModule??=import("/assets/commodity-benchmarks.js?v=6").catch(e=>{benchmarkModule=null;throw e});
+const getBenchmarks=()=>benchmarkModule??=import("/assets/commodity-benchmarks.js?v=7").catch(e=>{benchmarkModule=null;throw e});
 const otherMarkets={EURUSD:["Euro / US Dollar","Forex"],GBPUSD:["British Pound / US Dollar","Forex"],USDJPY:["US Dollar / Yen","Forex"],GBPJPY:["British Pound / Yen","Forex"],AUDUSD:["Australian Dollar / US Dollar","Forex"],USDCAD:["US Dollar / Canadian Dollar","Forex"],USDCHF:["US Dollar / Swiss Franc","Forex"],NZDUSD:["New Zealand Dollar / US Dollar","Forex"],EURJPY:["Euro / Yen","Forex"],EURGBP:["Euro / British Pound","Forex"],USDINR:["US Dollar / Indian Rupee","Forex"],DXY:["US Dollar Index","Indices"],SPX:["S&P 500","Indices"],NDX:["Nasdaq 100","Indices"],DJI:["Dow Jones","Indices"],VIX:["Volatility Index","Indices"],NIFTY:["Nifty 50","Indices"],BANKNIFTY:["Nifty Bank","Indices"],SENSEX:["Sensex","Indices"],FTSE:["FTSE 100","Indices"],DAX:["DAX","Indices"],AAPL:["Apple","Stocks"],MSFT:["Microsoft","Stocks"],NVDA:["Nvidia","Stocks"],TSLA:["Tesla","Stocks"],AMZN:["Amazon","Stocks"],GOOGL:["Alphabet","Stocks"],META:["Meta","Stocks"],RELIANCE:["Reliance Industries","Stocks"],TCS:["Tata Consultancy Services","Stocks"]};
 const cryptoNames={BTC:"Bitcoin",ETH:"Ethereum",SOL:"Solana",XRP:"XRP",ADA:"Cardano",DOGE:"Dogecoin",LINK:"Chainlink",AVAX:"Avalanche",XMR:"Monero",KAS:"Kaspa",BNB:"BNB",DOT:"Polkadot",LTC:"Litecoin",TRX:"TRON",SUI:"Sui",SHIB:"Shiba Inu",BCH:"Bitcoin Cash",NEAR:"NEAR",PEPE:"Pepe",UNI:"Uniswap",APT:"Aptos"};
 const aliases={XAU:"XAUUSD",XAG:"XAGUSD",WTI:"USOIL",BRENT:"UKOIL",NG:"NATGAS",GC:"GOLD",SI:"SILVER",CL:"USOIL",HG:"COPPER"};
@@ -939,10 +939,10 @@ async function loadBenchmark({refresh=false,quiet=false}={}){
     else if(p.intraday)$("tradeInfo").textContent="Up to 48h · sampled every 5m · latest "+istTime(p.latestTime)+" IST"+(p.stale?" · older samples":"");
     else if(p.frame==="year")$("tradeInfo").textContent="Annual averages of posted months; current year can be partial";
     else if(p.frame==="week")$("tradeInfo").textContent="Weekly average of published daily observations";
-    if(p.snapshot)$("tradeInfo").textContent+=($("tradeInfo").textContent?" · ":"")+"Saved snapshot / provider unavailable";
+    if(p.snapshot)$("tradeInfo").textContent+=($("tradeInfo").textContent?" · ":"")+"Saved snapshot · newer provider data unavailable";
     if(!p.intraday)$("tradeInfo").textContent+=($("tradeInfo").textContent?" · ":"")+"Data through "+istDate(p.latestTime).slice(0,!p.forex&&(p.frame==="month"||p.frame==="year")?7:10);
     const checkText="Checked "+istTime(Date.now()/1000,true)+" IST";
-    $("refresh").title=checkText+(p.snapshot?" · benchmark unavailable":p.stale?" · no fresh quote":"");
+    $("refresh").title=checkText+(p.snapshot?" · using saved benchmark":p.stale?" · no fresh quote":"");
     if(!p.intraday)$("tradeInfo").textContent+=" · "+checkText;
     setLiveStatus(p.intraday?(p.stale?"sampleStale":"sampled"):"benchmark");loadedKey="benchmark:"+symbol+":"+benchmarkFrame;
     nativeControls(true);applySettings();if(changed){

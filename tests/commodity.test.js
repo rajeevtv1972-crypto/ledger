@@ -30,7 +30,7 @@ test("WTI fallback retains recent published observations when FRED is unavailabl
   const saved=readFileSync(new URL("../assets/data/eia-USOIL.json",import.meta.url),"utf8");
   t.mock.method(globalThis,"fetch",async url => {
     if(url==="/api/commodity-history?symbol=USOIL")return Response.json({}, {status:502});
-    assert.equal(url,"/assets/data/eia-USOIL.json");
+    assert.equal(url,"/assets/data/eia-USOIL.json?v=2");
     return new Response(saved);
   });
   const result=await loadBenchmarkSeries("USOIL","day",new AbortController().signal,{refresh:true});
@@ -38,4 +38,32 @@ test("WTI fallback retains recent published observations when FRED is unavailabl
   assert.ok(result.latestTime>=at("2026-12-15"));
   assert.ok(result.points.some(([date,price])=>date===at("2026-12-15")&&price===77.73));
   assert.equal(result.points.some(([date])=>date===at("2026-12-06")),false);
+});
+
+test("WTI uses whichever source has the latest published observation", async t => {
+  const payload=readFileSync(new URL("../assets/data/eia-USOIL.json",import.meta.url),"utf8");
+  const saved=JSON.parse(payload);
+  const points=saved.values.flatMap((p,i)=>Number.isFinite(p)?[[saved.first+i*86400,p]]:[]);
+  const last=points.at(-1)[0], now="2026-12-17T10:00:00Z";
+  let live=points.slice(0,-5), snapshotOk=true;
+  t.mock.method(globalThis,"fetch",async url=>{
+    if(url==="/api/commodity-history?symbol=USOIL")return Response.json({points:live,checkedAt:now});
+    assert.equal(url,"/assets/data/eia-USOIL.json?v=2");
+    return snapshotOk?new Response(payload):new Response("",{status:503});
+  });
+  const load=()=>loadBenchmarkSeries("USOIL","day",new AbortController().signal);
+  let result=await load();
+  assert.equal(result.snapshot,true);
+  assert.equal(result.latestTime,last);
+  live=points;
+  result=await load();
+  assert.equal(result.snapshot,false);
+  assert.equal(result.checkedAt,now);
+  live=[...points,[last+86400,76.5]];
+  result=await load();
+  assert.equal(result.snapshot,false);
+  assert.equal(result.latestTime,last+86400);
+  snapshotOk=false;
+  result=await load();
+  assert.equal(result.latestTime,last+86400);
 });
